@@ -2,8 +2,15 @@
 set -e
 cd "$(dirname "$0")"
 
-VERSION=$(grep -E '^\s+CFBundleShortVersionString:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
-[ -n "$VERSION" ] || VERSION="0.1.0"
+VERSION=$(sed -nE 's/^[[:space:]]*CFBundleShortVersionString: "([^"]+)".*/\1/p' project.yml | head -1)
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Versão inválida em project.yml: $VERSION (use X.Y.Z via bump-version.sh)" >&2
+    exit 1
+fi
+
+BUILD=$(sed -nE 's/^[[:space:]]*CFBundleVersion: "([^"]+)".*/\1/p' project.yml | head -1)
+NEW_BUILD=$(( ${BUILD:-0} + 1 ))
+NEW_BUILD="$NEW_BUILD" perl -pi -e 's/^([ \t]*CFBundleVersion:[ \t]*")[^"]*(")/${1}$ENV{NEW_BUILD}${2}/; s/^([ \t]*CURRENT_PROJECT_VERSION:[ \t]*")[^"]*(")/${1}$ENV{NEW_BUILD}${2}/' project.yml
 
 xcodegen generate >/dev/null
 if ! xcodebuild -project Gabiru.xcodeproj -scheme Gabiru -configuration Release -derivedDataPath build -destination 'platform=macOS' build > /tmp/gabiru_release_build.log 2>&1; then

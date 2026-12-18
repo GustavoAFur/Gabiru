@@ -40,6 +40,19 @@ open Gabiru.xcodeproj
 
 O `build.sh` assina o bundle em modo ad-hoc com um requisito designado fixo (`identifier "com.gustavo.gabiru"`). O macOS amarra permissões de tela, câmera e microfone a essa identidade, então builds feitos pelo script mantêm as permissões. Se você compilar direto pelo Xcode, a assinatura muda a cada build e as permissões precisam ser concedidas de novo.
 
+## Versionamento
+
+A versão segue SemVer (`MAJOR.MINOR.PATCH`) e fica em `project.yml`. Para alterar:
+
+```sh
+./bump-version.sh patch   # correções
+./bump-version.sh minor   # novos recursos compatíveis
+./bump-version.sh major   # mudanças incompatíveis
+./bump-version.sh set 1.2.3
+```
+
+O `make-dmg.sh` incrementa o número de build (`CFBundleVersion`/`CURRENT_PROJECT_VERSION`) a cada DMG gerado e usa a versão no nome do arquivo.
+
 ## Permissões
 
 Na primeira vez, o macOS pede:

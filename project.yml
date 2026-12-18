@@ -24,7 +24,7 @@ targets:
         CFBundleDisplayName: Gabiru
         CFBundleName: Gabiru
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: "2"
         LSApplicationCategoryType: public.app-category.video
         LSMinimumSystemVersion: "14.0"
         NSHighResolutionCapable: true
@@ -38,7 +38,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.gustavo.gabiru
         PRODUCT_NAME: Gabiru
         MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.0"
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         CODE_SIGN_IDENTITY: "-"
