@@ -25,3 +25,6 @@ Package.resolved
 *.key
 stream-key*
 workspace.json
+
+# Distribuição
+dist/

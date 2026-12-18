@@ -25,6 +25,7 @@ struct ScreenPickerSheet: View {
         let title: String
         let appName: String
         let icon: NSImage?
+        let isOnScreen: Bool
         let window: SCWindow
     }
 
@@ -238,7 +239,7 @@ struct ScreenPickerSheet: View {
         isPermissionError = false
         Task {
             do {
-                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
                 let ownPID = ProcessInfo.processInfo.processIdentifier
                 let ownBundle = Bundle.main.bundleIdentifier
                 let mainDisplayID = CGMainDisplayID()
@@ -267,20 +268,26 @@ struct ScreenPickerSheet: View {
                     if let ownBundle, app.bundleIdentifier == ownBundle { return nil }
                     if app.processID == ownPID { return nil }
                     if window.windowLayer != 0 { return nil }
-                    guard window.isOnScreen else { return nil }
                     guard window.frame.width >= 160, window.frame.height >= 100 else { return nil }
                     let appName = app.applicationName.isEmpty ? "App" : app.applicationName
                     let title = (window.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    // Janelas em outro Space ou em tela cheia chegam com isOnScreen = false,
+                    // mas continuam capturáveis se tiverem título.
+                    guard window.isOnScreen || !title.isEmpty else { return nil }
                     let icon = NSRunningApplication(processIdentifier: app.processID)?.icon
                     return WindowItem(
                         id: window.windowID,
                         title: title.isEmpty ? appName : title,
                         appName: appName,
                         icon: icon,
+                        isOnScreen: window.isOnScreen,
                         window: window
                     )
                 }
                 .sorted { first, second in
+                    if first.isOnScreen != second.isOnScreen {
+                        return first.isOnScreen
+                    }
                     let byApp = first.appName.localizedCaseInsensitiveCompare(second.appName)
                     if byApp == .orderedSame {
                         return first.title.localizedCaseInsensitiveCompare(second.title) == .orderedAscending
@@ -289,7 +296,7 @@ struct ScreenPickerSheet: View {
                 }
 
                 displays = displayItems
-                windows = Array(windowItems.prefix(80))
+                windows = Array(windowItems.prefix(150))
                 isLoading = false
             } catch {
                 isPermissionError = Self.isPermissionError(error)
