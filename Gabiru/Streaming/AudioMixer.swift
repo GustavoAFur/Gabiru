@@ -4,8 +4,10 @@ import Darwin
 final class AudioMixer: @unchecked Sendable {
     static let sampleRate: Double = 48_000
 
-    private static let framesPerTick = 960
     private static let maxFifoFrames = 12_000
+    private static let maxChunkFrames = 4_096
+    private static let maxCatchUpFramesPerTick = 24_000
+    private static let maxTickGap: TimeInterval = 5
     private static let outputFormat = AVAudioFormat(
         commonFormat: .pcmFormatFloat32,
         sampleRate: sampleRate,
@@ -21,11 +23,14 @@ final class AudioMixer: @unchecked Sendable {
     private var systemGain: Float = 0.8
     private var systemMuted = false
     private var emittedFrames: AVAudioFramePosition = 0
+    private var lastTickHostTime: UInt64
+    private var pendingFrames: Double = 0
     private let timer: DispatchSourceTimer
     private let onMixed: @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void
 
     init(onMixed: @escaping @Sendable (AVAudioPCMBuffer, AVAudioTime) -> Void) {
         self.onMixed = onMixed
+        self.lastTickHostTime = mach_absolute_time()
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "gabiru.audio.mixer", qos: .userInitiated))
         self.timer = timer
         timer.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20), leeway: .milliseconds(2))
@@ -88,7 +93,27 @@ final class AudioMixer: @unchecked Sendable {
     }
 
     private func tick() {
-        let frames = Self.framesPerTick
+        let hostTime = mach_absolute_time()
+        let elapsed = AVAudioTime.seconds(forHostTime: hostTime) - AVAudioTime.seconds(forHostTime: lastTickHostTime)
+        lastTickHostTime = hostTime
+        guard elapsed > 0, elapsed <= Self.maxTickGap else {
+            pendingFrames = 0
+            return
+        }
+        pendingFrames += elapsed * Self.sampleRate
+
+        var remaining = min(Int(pendingFrames), Self.maxCatchUpFramesPerTick)
+        guard remaining > 0 else { return }
+        pendingFrames -= Double(remaining)
+
+        while remaining > 0 {
+            let frames = min(remaining, Self.maxChunkFrames)
+            emit(frames: frames, hostTime: hostTime)
+            remaining -= frames
+        }
+    }
+
+    private func emit(frames: Int, hostTime: UInt64) {
         var micLeft = [Float](repeating: 0, count: frames)
         var micRight = [Float](repeating: 0, count: frames)
         var systemLeft = [Float](repeating: 0, count: frames)
@@ -112,7 +137,7 @@ final class AudioMixer: @unchecked Sendable {
             right[index] = max(-1, min(1, micRight[index] + systemRight[index] * gain))
         }
 
-        let time = AVAudioTime(hostTime: mach_absolute_time(), sampleTime: sampleTime, atRate: Self.sampleRate)
+        let time = AVAudioTime(hostTime: hostTime, sampleTime: sampleTime, atRate: Self.sampleRate)
         onMixed(buffer, time)
     }
 }
