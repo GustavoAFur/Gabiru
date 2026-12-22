@@ -23,6 +23,7 @@ targets:
       properties:
         CFBundleDisplayName: Gabiru
         CFBundleName: Gabiru
+        CFBundleIconFile: AppIcon
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "2"
         LSApplicationCategoryType: public.app-category.video
