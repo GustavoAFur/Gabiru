@@ -1,5 +1,9 @@
 # Gabiru
 
+<p align="center">
+  <img src="assets/icon.png" alt="Ícone do Gabiru" width="240">
+</p>
+
 Estúdio de transmissão ao vivo para macOS, feito em SwiftUI. Captura tela, câmera e microfone, compõe cenas com camadas e transmite por RTMP/RTMPS para YouTube, Twitch, Kick ou qualquer servidor compatível.
 
 ## Recursos
